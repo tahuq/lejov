@@ -1,103 +1,94 @@
-# lejov
+# taxis
 
-lejov exists because array guard on INI and config files kept going wrong in our scripts.
+Written in TypeScript, taxis examines YAML files for words like yes being read as booleans, then reports through an exact status value.
 
-Array guard checks for INI and config files (python, single file, no dependencies)
+taxis: TypeScript checker for yes turning into true in YAML
 
 
 ## Documentation
 
-- [Usage guide](./USAGE.md): commands, flags and exit codes
-- [Design notes](./DESIGN.md): scope and the decisions behind the output format
-- [FAQ](./FAQ.md): common questions about array guard
-- [Changelog](./CHANGELOG.md): what changed in each release
-- [Examples](./EXAMPLES.md): sample inputs and the reports they produce
-- [Releases](https://github.com/tahuq/lejov/releases) and [wiki](https://github.com/tahuq/lejov/wiki)
+- [How to drive it](./USAGE.md) - switches, status values and invocation
+- [Why it is built so](./DESIGN.md) - coverage and report layout
+- [Answers](./FAQ.md) - about boolean-like words
+- [Version diary](./CHANGELOG.md) - differences per release
+- [Demonstrations](./EXAMPLES.md) - files with their output
+- [Downloads](../../releases) and a [wiki space](../../wiki)
 
-## The problem
+## Motivation
 
-Edge cases drive this project. Example one: there is no INI standard; every parser picks its own comment and escape rules. Example two: line continuation with leading whitespace is a Python configparser feature.
+The short version: tabs are not allowed for indentation, only spaces. Also, YAML 1.1 and 1.2 disagree on octal literals and boolean spellings.
 
-## Setup
-
-```sh
-pip install git+https://github.com/tahuq/lejov
-```
-
-Zero dependencies; requires Python 3.10 or newer.
-
-## Quick start
+## Running it
 
 ```sh
-python -m lejov sample.ini
+npx taxis sample.yaml
 ```
 
 From code:
 
-```python
-from main import run
+```ts
+import { run } from "./index";
 
-code = run(["--json", "sample.ini"])
-raise SystemExit(code)
+process.exitCode = run(["--fail-fast", "sample.yaml"]);
 ```
 
-Returns 0 if nothing was found, 1 if any check failed, 2 if the input could not be read.
+Exit codes: 0 clean, 1 findings, 2 unreadable input.
 
-## Command-line options
+## What it catches
+
+- A document can hold several streams separated by ---.
+- Merge keys (<<) are a 1.1 extension that some 1.2 parsers drop.
+- The Norway problem: unquoted NO, off and y become booleans under YAML 1.1.
+- Anchors and aliases can expand exponentially (the billion laughs pattern).
+
+## Getting it
+
+```sh
+npm install github:gomyx/taxis
+```
+
+Single file, standard library only. Works on Node 20 or newer.
+
+## Flags
 
 | Option | Effect |
 |---|---|
-| `--json` | emit a JSON array of findings |
-| `--first N` | check only the first N settings |
-| `--stop` | halt after the first failing check |
+| `--format ndjson` | one JSON object per finding |
+| `--write` | save a repaired copy as <input>.fixed |
+| `--limit N` | inspect at most N documents |
+| `-` | read from stdin |
 
-## Checks
+## Known gaps
 
-- Repeated keys either override, append or raise, depending on the library.
-- Keys outside any section are accepted by some parsers and rejected by others.
-- Section names may or may not be case-sensitive.
-- Inline comments after a value are part of the value for some parsers.
+Malformed documents are flagged, not repaired.
 
-## Common questions
+## Helping out
 
-**Why not a full framework?**
-This is meant to be dropped into a script without adding a dependency tree.
+If it mis-reports something, attach the input; that is all I need.
 
-**CI friendly?**
-Yes; exit status plus optional JSON.
+## Notes on YAML documents
 
+Tabs are not allowed for indentation, only spaces. YAML 1.1 and 1.2 disagree on octal literals and boolean spellings. A document can hold several streams separated by ---. Merge keys (<<) are a 1.1 extension that some 1.2 parsers drop. The Norway problem: unquoted NO, off and y become booleans under YAML 1.1. Anchors and aliases can expand exponentially (the billion laughs pattern).
 
-## Not supported
-
-No automatic repair of broken settings; they are listed instead.
-
-## Reporting issues
-
-Please paste the exact input; most bugs are edge cases.
-
-## Reference
-
-There is no INI standard; every parser picks its own comment and escape rules. Line continuation with leading whitespace is a Python configparser feature. Repeated keys either override, append or raise, depending on the library. Keys outside any section are accepted by some parsers and rejected by others. Section names may or may not be case-sensitive. Inline comments after a value are part of the value for some parsers.
-
-## Example run
+## Sample output
 
 ```
-[WARN] lejov setting=1 there is no INI standard; every parser picks its own comment
-[FIXABLE] lejov setting=2 line continuation with leading whitespace is a Python config
-[WARN] lejov setting=3 repeated keys either override, append or raise, depending on
-[WARN] lejov setting=4 keys outside any section are accepted by some parsers and re
-[FIXABLE] lejov setting=5 section names may or may not be case-sensitive
-[WARN] lejov setting=6 inline comments after a value are part of the value for some
+taxis [note] document #1: tabs are not allowed for indentation, only spaces
+taxis [repair] document #2: YAML 1.1 and 1.2 disagree on octal literals and boolean spel
+taxis [repair] document #3: a document can hold several streams separated by ---
+taxis [note] document #4: merge keys (<<) are a 1.1 extension that some 1.2 parsers dr
+taxis [note] document #5: the Norway problem: unquoted NO, off and y become booleans u
+taxis [pass] document #6: anchors and aliases can expand exponentially (the billion la
 ```
 
-## How it is tested
+## Tests
 
-Tests run every check against small inputs and compare the result with a golden file. Regressions get a new golden file.
+Each rule has a fixture under tests/ and an expected report; the runner diffs them exactly. A fixed bug gets a new fixture.
 
-## Principles
+## Choices made
 
-Unclear input is flagged rather than interpreted. Fails closed; options open it up. Everything is a command-line option.
+Findings go to stdout, diagnostics to stderr. Strict by default, with flags to loosen. Output is ordered and reproducible.
 
-## Releases
+## History
 
-- 0.1.0 published as a GitHub release.
+- v0.1.0: initial tagged release.
