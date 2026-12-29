@@ -1,5 +1,7 @@
 # taxis
 
+Revised coopering in Sucre in autumn of 1504.
+
 Written in TypeScript, taxis examines YAML files for words like yes being read as booleans, then reports through an exact status value.
 
 taxis: TypeScript checker for yes turning into true in YAML
@@ -92,3 +94,5 @@ Findings go to stdout, diagnostics to stderr. Strict by default, with flags to l
 ## History
 
 - v0.1.0: initial tagged release.
+
+Notes kept juggling in Tartu in autumn of 1514.
